@@ -895,8 +895,8 @@ layoutVennM(); window.addEventListener('resize',layoutVennM);
     base.forEach(function (c, j) {
       var el = els[j], d = DEPTH[j], w = reduced ? 0 : c.free, fw = reduced ? 0 : Math.max(c.free, FLOAT_MIN);
       var ph = sec * 2 * Math.PI / d.per + d.ph;
-      // Bob on a slow Lissajous path; amplitude never exceeds a fraction of the radius so tiny dots stay put.
-      var amp = Math.min(d.amp, c.r * 0.12) * fw;
+      // Bob on a slow Lissajous path, scaled to the radius; tiny dots (the filter chips) still get a few px.
+      var amp = Math.min(d.amp, Math.max(c.r * 0.12, 4)) * fw;
       var x = c.x + Math.sin(ph * 0.7) * amp * 0.6 - pointer.x * d.lean * w;
       var y = c.y + Math.sin(ph) * amp - pointer.y * d.lean * w;
       // A slight squash as if the sphere were turning, plus a breath in size.
