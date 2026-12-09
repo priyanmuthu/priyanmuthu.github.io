@@ -178,9 +178,15 @@ footer a:hover,footer a:focus-visible{color:var(--fg);border-color:var(--fg);out
   <p><a href="https://priyan.info/files/priyan_cv.pdf">priyan.info/files/priyan_cv.pdf</a></p>
 </div>
 <svg id="orbs" aria-hidden="true">
-  <ellipse id="o-hci" fill="#f3a44a"></ellipse>
-  <ellipse id="o-ai" fill="#2fb3bb"></ellipse>
-  <ellipse id="o-pl" fill="#f26864"></ellipse>
+  <defs>
+    <!-- Sphere shading: a lit highlight up-left fading to a darker rim. Stops are recoloured by the orbs engine. -->
+    <radialGradient id="g-hci" cx=".5" cy=".5" r=".62" fx=".34" fy=".3"><stop offset="0"/><stop offset=".55"/><stop offset="1"/></radialGradient>
+    <radialGradient id="g-ai" cx=".5" cy=".5" r=".62" fx=".34" fy=".3"><stop offset="0"/><stop offset=".55"/><stop offset="1"/></radialGradient>
+    <radialGradient id="g-pl" cx=".5" cy=".5" r=".62" fx=".34" fy=".3"><stop offset="0"/><stop offset=".55"/><stop offset="1"/></radialGradient>
+  </defs>
+  <ellipse id="o-hci" fill="url(#g-hci)"></ellipse>
+  <ellipse id="o-ai" fill="url(#g-ai)"></ellipse>
+  <ellipse id="o-pl" fill="url(#g-pl)"></ellipse>
 </svg>
 <nav class="top"><a class="name" href="#top">Priyan Vaithilingam</a><span><a href="#about">About</a><a href="#map">Research</a><a href="#publications">Publications</a><a href="#experience">Work</a><a href="#contact">Contact</a></span></nav>
 <div class="wrap">
@@ -791,62 +797,136 @@ layoutVennM(); window.addEventListener('resize',layoutVennM);
 /* Orbs engine: three fixed SVG ellipses interpolated between per-section keyframes.
    A keyframe is a function (m) => [c0, c1, c2] where m = {vw, vh, mobile}.
    Each c: {x, y: fractions of viewport; r: fraction of min(vw,vh); k: ry/rx ratio (default 1);
-            o: opacity; f: fill hex; s: stroke hex|null; sw: stroke width px}. */
+            o: opacity; f: fill hex; s: stroke hex|null; sw: stroke width px}.
+   On top of the scroll-driven layout, each orb sits at its own depth: it is shaded like a sphere,
+   bobs and wobbles gently, drifts at its own speed while scrolling (parallax) and leans away from
+   the pointer. FREE says how much of that motion each section allows; sections where the orbs
+   line up with labels, chips or buttons keep them (almost) still so the alignment holds. */
 (function () {
   var svg = document.getElementById('orbs');
   if (!svg) return;
   var els = Array.prototype.slice.call(svg.querySelectorAll('ellipse'));
+  var stops = els.map(function (el) { return svg.querySelectorAll('#g-' + el.id.slice(2) + ' stop'); });
+  var grads = els.map(function (el) { return document.getElementById('g-' + el.id.slice(2)); });
   var sections = Array.prototype.slice.call(document.querySelectorAll('[data-orbs]'));
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var cur = els.map(function () { return null; });
+  var motionQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var reduced = motionQ.matches;
+  var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  var FREE = { hero: 1, about: 0.35, map: 0.2, publications: 0, experience: 1, contact: 0.15 };
+  // Per orb (HCI, AI, PL): scroll parallax rate, bob amplitude (px), bob period (s), phase, pointer lean (px).
+  var DEPTH = [
+    { par: 0.40, amp: 14, per: 7.4, ph: 0.0, lean: 22 },  // nearest
+    { par: 0.08, amp: 8,  per: 9.6, ph: 2.1, lean: 7 },   // farthest
+    { par: 0.24, amp: 11, per: 8.3, ph: 4.2, lean: 14 }
+  ];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
   function ease(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
   function hex(c) { c = c.replace('#', ''); if (c.length === 3) c = c.replace(/./g, function (x) { return x + x; }); return [parseInt(c.substr(0, 2), 16), parseInt(c.substr(2, 2), 16), parseInt(c.substr(4, 2), 16)]; }
-  function mix(a, b, t) { if (!a) return b; if (!b) return a; if (a === b) return a; var A = hex(a), B = hex(b); return 'rgb(' + Math.round(lerp(A[0], B[0], t)) + ',' + Math.round(lerp(A[1], B[1], t)) + ',' + Math.round(lerp(A[2], B[2], t)) + ')'; }
+  function rgb(c) { if (c.charAt(0) === '#') return hex(c); return c.match(/\d+/g).map(Number); }
+  function mix(a, b, t) { if (!a) return b; if (!b) return a; if (a === b) return a; var A = rgb(a), B = rgb(b); return 'rgb(' + Math.round(lerp(A[0], B[0], t)) + ',' + Math.round(lerp(A[1], B[1], t)) + ',' + Math.round(lerp(A[2], B[2], t)) + ')'; }
 
   function metrics() { return { vw: window.innerWidth, vh: window.innerHeight, mobile: window.innerWidth < 720 }; }
-  function stateOf(i, m) { var k = window.ORB_STATES[sections[i].getAttribute('data-orbs')]; return k(m); }
+  function nameOf(i) { return sections[i].getAttribute('data-orbs'); }
+  function stateOf(i, m) { return window.ORB_STATES[nameOf(i)](m); }
+  function freeOf(i) { var f = FREE[nameOf(i)]; return f == null ? 0 : f; }
   // A section may name an element (data-orbs-anchor) whose centre marks the moment its state is fully reached.
   function anchor(i) { var s = sections[i], id = s.getAttribute('data-orbs-anchor'), el = id && document.getElementById(id), r;
     if (el) { r = el.getBoundingClientRect(); return r.top + window.scrollY + r.height / 2; }
     r = s.getBoundingClientRect(); return r.top + window.scrollY + Math.min(r.height, window.innerHeight) / 2; }
 
-  function frame() {
+  // Scroll-driven layout, recomputed only on scroll/resize (it reads layout). The float loop reuses it.
+  var base = [], lastFill = [], pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  function layout() {
     var m = metrics();
-    if (!m.vw || !m.vh) return; // a zero-size viewport (e.g. while resizing) would give NaN positions
+    if (!m.vw || !m.vh) return false; // a zero-size viewport (e.g. while resizing) would give NaN positions
     var mid = window.scrollY + m.vh / 2;
     var i = 0;
     while (i < sections.length - 1 && mid >= anchor(i + 1)) i++;
-    var a = anchor(i), b = i < sections.length - 1 ? anchor(i + 1) : a + 1;
+    var last = i === sections.length - 1;
+    var a = anchor(i), b = last ? a + 1 : anchor(i + 1);
     // Hold the current state until the next section is at most one viewport away, then transition over that stretch.
     var span = Math.max(1, Math.min(b - a, m.vh));
     var t = ease(clamp((mid - (b - span)) / span, 0, 1));
-    var sa = stateOf(i, m), sb = stateOf(Math.min(i + 1, sections.length - 1), m);
-    var base = Math.min(m.vw, m.vh);
-    els.forEach(function (el, j) {
+    var j2 = Math.min(i + 1, sections.length - 1);
+    var sa = stateOf(i, m), sb = stateOf(j2, m);
+    var fa = freeOf(i), fb = freeOf(j2);
+    var bs = Math.min(m.vw, m.vh);
+    // Parallax: distance scrolled away from each keyframe's anchor, weighted by how free that keyframe is.
+    // It is zero exactly at every anchor, so aligned states still land where they should.
+    var drift = clamp(lerp(fa * (mid - a), last ? 0 : fb * (mid - b), t), -m.vh * 0.6, m.vh * 0.6);
+    base = els.map(function (el, j) {
       var p = sa[j], q = sb[j];
-      var r = lerp(p.r, q.r, t) * base;
-      var k = lerp(p.k == null ? 1 : p.k, q.k == null ? 1 : q.k, t);
-      el.setAttribute('cx', lerp(p.x, q.x, t) * m.vw);
-      el.setAttribute('cy', lerp(p.y, q.y, t) * m.vh);
-      el.setAttribute('rx', Math.max(0, r));
-      el.setAttribute('ry', Math.max(0, r * k));
-      el.setAttribute('fill', mix(p.f, q.f, t));
-      el.setAttribute('fill-opacity', lerp(p.o == null ? 1 : p.o, q.o == null ? 1 : q.o, t));
-      var so = lerp(p.s ? 1 : 0, q.s ? 1 : 0, t);
-      el.setAttribute('stroke', mix(p.s || q.s || '#000', q.s || p.s || '#000', t));
-      el.setAttribute('stroke-opacity', so);
-      el.setAttribute('stroke-width', lerp(p.sw || 0, q.sw || 0, t));
+      var r = lerp(p.r, q.r, t) * bs;
+      return {
+        x: lerp(p.x, q.x, t) * m.vw,
+        y: lerp(p.y, q.y, t) * m.vh - (reduced ? 0 : drift * DEPTH[j].par),
+        r: r,
+        k: lerp(p.k == null ? 1 : p.k, q.k == null ? 1 : q.k, t),
+        free: lerp(fa, fb, t),
+        f: mix(p.f, q.f, t),
+        o: lerp(p.o == null ? 1 : p.o, q.o == null ? 1 : q.o, t),
+        so: lerp(p.s ? 1 : 0, q.s ? 1 : 0, t),
+        s: mix(p.s || q.s || '#000', q.s || p.s || '#000', t),
+        sw: lerp(p.sw || 0, q.sw || 0, t)
+      };
+    });
+    return true;
+  }
+
+  function render(now) {
+    var sec = (now || 0) / 1000;
+    pointer.x += (pointer.tx - pointer.x) * 0.06;
+    pointer.y += (pointer.ty - pointer.y) * 0.06;
+    base.forEach(function (c, j) {
+      var el = els[j], d = DEPTH[j], w = reduced ? 0 : c.free;
+      var ph = sec * 2 * Math.PI / d.per + d.ph;
+      // Bob on a slow Lissajous path; amplitude never exceeds a fraction of the radius so tiny dots stay put.
+      var amp = Math.min(d.amp, c.r * 0.12) * w;
+      var x = c.x + Math.sin(ph * 0.7) * amp * 0.6 - pointer.x * d.lean * w;
+      var y = c.y + Math.sin(ph) * amp - pointer.y * d.lean * w;
+      // A slight squash as if the sphere were turning, plus a breath in size.
+      var wob = 1 + Math.sin(ph * 1.3) * 0.025 * w, breathe = 1 + Math.sin(ph * 0.9 + 1) * 0.015 * w;
+      el.setAttribute('cx', x);
+      el.setAttribute('cy', y);
+      el.setAttribute('rx', Math.max(0, c.r * breathe * wob));
+      el.setAttribute('ry', Math.max(0, c.r * c.k * breathe / wob));
+      el.setAttribute('fill-opacity', c.o);
+      el.setAttribute('stroke', c.s);
+      el.setAttribute('stroke-opacity', c.so);
+      el.setAttribute('stroke-width', c.sw);
+      if (c.f !== lastFill[j]) {
+        lastFill[j] = c.f;
+        stops[j][0].setAttribute('stop-color', mix(c.f, '#ffffff', 0.42));
+        stops[j][1].setAttribute('stop-color', c.f);
+        stops[j][2].setAttribute('stop-color', mix(c.f, '#000000', 0.16));
+      }
+      // The highlight slides opposite the pointer, as if the light were fixed and the sphere moved.
+      grads[j].setAttribute('fx', 0.34 - pointer.x * 0.08 * w);
+      grads[j].setAttribute('fy', 0.30 - pointer.y * 0.08 * w);
     });
   }
-  var ticking = false;
-  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(function () { frame(); ticking = false; }); } }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
-  window.addEventListener('load', frame);
-  frame();
+
+  var dirty = true, running = false;
+  function tick(now) {
+    if (dirty) { dirty = !layout(); }
+    if (base.length) render(now);
+    if (!reduced) requestAnimationFrame(tick); else running = false;
+  }
+  function start() { if (!running) { running = true; requestAnimationFrame(tick); } }
+  function invalidate() { dirty = true; start(); }
+  window.addEventListener('scroll', invalidate, { passive: true });
+  window.addEventListener('resize', invalidate);
+  window.addEventListener('load', invalidate);
+  if (fine) window.addEventListener('pointermove', function (e) {
+    pointer.tx = e.clientX / window.innerWidth * 2 - 1;
+    pointer.ty = e.clientY / window.innerHeight * 2 - 1;
+  }, { passive: true });
+  motionQ.addEventListener('change', function (e) { reduced = e.matches; invalidate(); });
+  if (layout()) { dirty = false; render(performance.now()); }
+  start();
   if (!reduced) svg.classList.add('orbs-enter');
 })();
 </script>
