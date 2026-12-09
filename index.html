@@ -63,7 +63,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-
 .orbs-enter ellipse{animation:pop 1.2s cubic-bezier(.2,.8,.2,1) both}
 @keyframes pop{from{transform:scale(.6);transform-origin:center;opacity:0}}
 @media (prefers-reduced-motion:reduce){.orbs-enter ellipse{animation:none}}
-.wrap{position:relative;z-index:1;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{position:relative;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 section{max-width:1180px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-block:12vh}
 section.auto{min-height:0;padding-block:10vh}
 .eyebrow{font-size:.76rem;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
@@ -99,7 +99,7 @@ nav.top .name{margin-left:0;opacity:1;font-family:var(--display);font-style:ital
 .venn-cap{min-height:3em;margin:.2rem 0 0;font-size:.95rem;color:var(--mute);text-align:center;line-height:1.45}
 .venn-cap a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--rule)}
 .pubs-list{max-width:900px}
-.bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:3;display:flex;gap:.6rem;align-items:center;padding:.8rem 0;background:linear-gradient(var(--bg) 70%,transparent);flex-wrap:wrap;margin-top:.6rem}
+.bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:1;display:flex;gap:.6rem;align-items:center;padding:.8rem 0;background:linear-gradient(var(--bg) 70%,transparent);flex-wrap:wrap;margin-top:.6rem}
 .chip{appearance:none;border:1px solid var(--rule);background:transparent;color:var(--fg);font:inherit;font-weight:500;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;padding:.6em 1.1em .6em 2.3em;border-radius:999px;cursor:pointer;position:relative}
 .chip{transition:color .2s,border-color .2s,background-color .2s}
 .chip:hover{border-color:var(--mute)}
@@ -116,7 +116,8 @@ nav.top .name{margin-left:0;opacity:1;font-family:var(--display);font-style:ital
 @media (prefers-reduced-motion:reduce){.pub.enter{animation:none}}
 .glyph{width:44px;height:36px;display:block;flex:none;overflow:visible}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-top:1rem}
-.card{background:var(--card);border:1px solid var(--rule);padding:1.3rem 1.5rem;min-width:0}
+/* Cards sit just above the orb layer with a partly see-through face, so the circles show through softly. */
+.card{position:relative;z-index:3;background:color-mix(in srgb,var(--card) 55%,transparent);border:1px solid var(--rule);padding:1.3rem 1.5rem;min-width:0}
 .card .exp:first-child{border-top:0;padding-top:0}
 .contact .email{font-size:1.22rem;margin:1.5rem 0 0}
 .btns{display:flex;gap:min(6vw,56px);margin-top:2.5rem;flex-wrap:wrap}
