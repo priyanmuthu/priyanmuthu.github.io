@@ -824,6 +824,8 @@ layoutVennM(); window.addEventListener('resize',layoutVennM);
   var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   var FREE = { hero: 1, about: 0.35, map: 0.2, publications: 0, experience: 1, contact: 0.15 };
+  // The idle bob never drops below this share of its full size, so orbs keep visibly drifting even where they are pinned.
+  var FLOAT_MIN = 0.5;
   // Per orb (HCI, AI, PL): scroll parallax rate, bob amplitude (px), bob period (s), phase, pointer lean (px).
   var DEPTH = [
     { par: 0.40, amp: 14, per: 7.4, ph: 0.0, lean: 22 },  // nearest
@@ -891,14 +893,14 @@ layoutVennM(); window.addEventListener('resize',layoutVennM);
     pointer.x += (pointer.tx - pointer.x) * 0.06;
     pointer.y += (pointer.ty - pointer.y) * 0.06;
     base.forEach(function (c, j) {
-      var el = els[j], d = DEPTH[j], w = reduced ? 0 : c.free;
+      var el = els[j], d = DEPTH[j], w = reduced ? 0 : c.free, fw = reduced ? 0 : Math.max(c.free, FLOAT_MIN);
       var ph = sec * 2 * Math.PI / d.per + d.ph;
       // Bob on a slow Lissajous path; amplitude never exceeds a fraction of the radius so tiny dots stay put.
-      var amp = Math.min(d.amp, c.r * 0.12) * w;
+      var amp = Math.min(d.amp, c.r * 0.12) * fw;
       var x = c.x + Math.sin(ph * 0.7) * amp * 0.6 - pointer.x * d.lean * w;
       var y = c.y + Math.sin(ph) * amp - pointer.y * d.lean * w;
       // A slight squash as if the sphere were turning, plus a breath in size.
-      var wob = 1 + Math.sin(ph * 1.3) * 0.025 * w, breathe = 1 + Math.sin(ph * 0.9 + 1) * 0.015 * w;
+      var wob = 1 + Math.sin(ph * 1.3) * 0.025 * fw, breathe = 1 + Math.sin(ph * 0.9 + 1) * 0.015 * fw;
       el.setAttribute('cx', x);
       el.setAttribute('cy', y);
       el.setAttribute('rx', Math.max(0, c.r * breathe * wob));
