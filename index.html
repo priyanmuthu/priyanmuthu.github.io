@@ -63,7 +63,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-
 .orbs-enter ellipse{animation:pop 1.2s cubic-bezier(.2,.8,.2,1) both}
 @keyframes pop{from{transform:scale(.6);transform-origin:center;opacity:0}}
 @media (prefers-reduced-motion:reduce){.orbs-enter ellipse{animation:none}}
-.wrap{position:relative;z-index:1;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{position:relative;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 section{max-width:1180px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-block:12vh}
 section.auto{min-height:0;padding-block:10vh}
 .eyebrow{font-size:.76rem;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
@@ -99,7 +99,7 @@ nav.top .name{margin-left:0;opacity:1;font-family:var(--display);font-style:ital
 .venn-cap{min-height:3em;margin:.2rem 0 0;font-size:.95rem;color:var(--mute);text-align:center;line-height:1.45}
 .venn-cap a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--rule)}
 .pubs-list{max-width:900px}
-.bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:3;display:flex;gap:.6rem;align-items:center;padding:.8rem 0;background:linear-gradient(var(--bg) 70%,transparent);flex-wrap:wrap;margin-top:.6rem}
+.bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:1;display:flex;gap:.6rem;align-items:center;padding:.8rem 0;background:linear-gradient(var(--bg) 70%,transparent);flex-wrap:wrap;margin-top:.6rem}
 .chip{appearance:none;border:1px solid var(--rule);background:transparent;color:var(--fg);font:inherit;font-weight:500;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;padding:.6em 1.1em .6em 2.3em;border-radius:999px;cursor:pointer;position:relative}
 .chip{transition:color .2s,border-color .2s,background-color .2s}
 .chip:hover{border-color:var(--mute)}
@@ -114,9 +114,10 @@ nav.top .name{margin-left:0;opacity:1;font-family:var(--display);font-style:ital
 .pub.enter{animation:pub-in .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes pub-in{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.pub.enter{animation:none}}
-.glyph{width:44px;height:36px;display:block;flex:none}
+.glyph{width:44px;height:36px;display:block;flex:none;overflow:visible}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-top:1rem}
-.card{background:var(--card);border:1px solid var(--rule);padding:1.3rem 1.5rem;min-width:0}
+/* Cards sit just above the orb layer with a partly see-through face, so the circles show through softly. */
+.card{position:relative;z-index:3;background:color-mix(in srgb,var(--card) 55%,transparent);border:1px solid var(--rule);padding:1.3rem 1.5rem;min-width:0}
 .card .exp:first-child{border-top:0;padding-top:0}
 .contact .email{font-size:1.22rem;margin:1.5rem 0 0}
 .btns{display:flex;gap:min(6vw,56px);margin-top:2.5rem;flex-wrap:wrap}
@@ -187,6 +188,14 @@ footer a:hover,footer a:focus-visible{color:var(--fg);border-color:var(--fg);out
   <ellipse id="o-hci" fill="url(#g-hci)"></ellipse>
   <ellipse id="o-ai" fill="url(#g-ai)"></ellipse>
   <ellipse id="o-pl" fill="url(#g-pl)"></ellipse>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- Sphere shading for the small area circles beside each publication. -->
+    <radialGradient id="s-hci" cx=".5" cy=".5" r=".6" fx=".32" fy=".28"><stop offset="0" stop-color="#f9d3a6"/><stop offset=".55" stop-color="#f3a44a"/><stop offset="1" stop-color="#cc8a3e"/></radialGradient>
+    <radialGradient id="s-ai" cx=".5" cy=".5" r=".6" fx=".32" fy=".28"><stop offset="0" stop-color="#9fdbde"/><stop offset=".55" stop-color="#2fb3bb"/><stop offset="1" stop-color="#27969d"/></radialGradient>
+    <radialGradient id="s-pl" cx=".5" cy=".5" r=".6" fx=".32" fy=".28"><stop offset="0" stop-color="#f9b7b5"/><stop offset=".55" stop-color="#f26864"/><stop offset="1" stop-color="#cb5754"/></radialGradient>
+  </defs>
 </svg>
 <nav class="top"><a class="name" href="#top">Priyan Vaithilingam</a><span><a href="#about">About</a><a href="#map">Research</a><a href="#publications">Publications</a><a href="#experience">Work</a><a href="#contact">Contact</a></span></nav>
 <div class="wrap">
@@ -734,7 +743,8 @@ renderAbout(document.getElementById('aboutbox'));
       .catch(function(){ pre.textContent=''; }); }
   mq.addEventListener('change',load); load(); })();
 function glyph(a){ var on=function(k){return a.indexOf(k)>=0;};
-  return '<svg class="glyph" viewBox="0 0 44 36" aria-hidden="true"><circle cx="16" cy="14" r="10" fill="'+HCI+'" opacity="'+(on('hci')?.9:.15)+'"/><circle cx="28" cy="14" r="10" fill="'+AI+'" opacity="'+(on('ai')?.9:.15)+'"/><circle cx="22" cy="23" r="10" fill="'+PL+'" opacity="'+(on('pl')?.9:.15)+'"/></svg>'; }
+  /* Each circle is shaded like a small sphere; the glyph parallax script moves them by depth. */
+  return '<svg class="glyph" viewBox="0 0 44 36" aria-hidden="true"><circle data-k="hci" cx="16" cy="14" r="10" fill="url(#s-hci)" opacity="'+(on('hci')?.9:.15)+'"/><circle data-k="ai" cx="28" cy="14" r="10" fill="url(#s-ai)" opacity="'+(on('ai')?.9:.15)+'"/><circle data-k="pl" cx="22" cy="23" r="10" fill="url(#s-pl)" opacity="'+(on('pl')?.9:.15)+'"/></svg>'; }
 var list=document.getElementById('publist'); renderPubs(list,{glyph:glyph});
 renderExperience(document.getElementById('explist'));
 renderEducation(document.getElementById('edulist'));
@@ -928,6 +938,49 @@ layoutVennM(); window.addEventListener('resize',layoutVennM);
   if (layout()) { dirty = false; render(performance.now()); }
   start();
   if (!reduced) svg.classList.add('orbs-enter');
+})();
+</script>
+<script>
+/* Publication glyphs: the three small area circles sit at different depths. As a glyph moves
+   through the viewport they slide apart and back at different rates (parallax) and bob gently,
+   so the trio reads as three spheres floating at different distances. Off under reduced motion. */
+(function () {
+  var motionQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Depth per area: how far (viewBox units) a circle shifts across one viewport, and its bob phase.
+  var DEPTH = { hci: { x: 1.2, y: 4.5, ph: 0 }, ai: { x: -1.2, y: -3, ph: 2.1 }, pl: { x: 0, y: 1.5, ph: 4.2 } };
+  var glyphs = [], inView = new Set(), running = false;
+  function collect() {
+    glyphs = Array.prototype.slice.call(document.querySelectorAll('#publist .glyph'));
+    glyphs.forEach(function (g) { g._c = Array.prototype.slice.call(g.querySelectorAll('circle')); io.observe(g); });
+  }
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target); });
+    start();
+  }, { rootMargin: '10% 0px' });
+  function tick(now) {
+    if (motionQ.matches || !inView.size) { running = false; return; }
+    var vh = window.innerHeight, t = now / 1000, list = Array.from(inView);
+    // Read every position first, then write, so the browser lays out once per frame.
+    var rects = list.map(function (g) { return g.getBoundingClientRect(); });
+    list.forEach(function (g, i) {
+      var r = rects[i];
+      if (!r.height) return; // filtered out (hidden)
+      var u = clamp(((r.top + r.height / 2) - vh / 2) / vh, -1, 1); // -1 top .. 1 bottom
+      g._c.forEach(function (c) {
+        var d = DEPTH[c.getAttribute('data-k')];
+        var bob = Math.sin(t * 0.9 + d.ph) * 0.8;
+        c.setAttribute('transform', 'translate(' + (u * d.x).toFixed(2) + ',' + (u * d.y + bob).toFixed(2) + ')');
+      });
+    });
+    requestAnimationFrame(tick);
+  }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function start() { if (!running && !motionQ.matches && inView.size) { running = true; requestAnimationFrame(tick); } }
+  motionQ.addEventListener('change', function () {
+    if (motionQ.matches) glyphs.forEach(function (g) { g._c.forEach(function (c) { c.removeAttribute('transform'); }); });
+    start();
+  });
+  collect();
 })();
 </script>
 <script>
