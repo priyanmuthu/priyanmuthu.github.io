@@ -227,7 +227,7 @@ footer a:hover,footer a:focus-visible{color:var(--fg);border-color:var(--fg);out
     <button class="chip" type="button" data-k="hci" aria-pressed="false" id="chip-hci">HCI</button>
     <button class="chip" type="button" data-k="ai" aria-pressed="false" id="chip-ai">AI</button>
     <button class="chip" type="button" data-k="pl" aria-pressed="false" id="chip-pl">PL + SE</button>
-    <span class="count" id="count" aria-live="polite">14 papers</span><button class="clear" type="button" id="clear" hidden>Show all</button>
+    <span class="count" id="count" aria-live="polite"></span><button class="clear" type="button" id="clear" hidden>Show all</button>
   </div>
   <ul class="pubs-list" id="publist"></ul>
 </section>
@@ -746,6 +746,7 @@ function glyph(a){ var on=function(k){return a.indexOf(k)>=0;};
   /* Each circle is shaded like a small sphere; the glyph parallax script moves them by depth. */
   return '<svg class="glyph" viewBox="0 0 44 36" aria-hidden="true"><circle data-k="hci" cx="16" cy="14" r="10" fill="url(#s-hci)" opacity="'+(on('hci')?.9:.15)+'"/><circle data-k="ai" cx="28" cy="14" r="10" fill="url(#s-ai)" opacity="'+(on('ai')?.9:.15)+'"/><circle data-k="pl" cx="22" cy="23" r="10" fill="url(#s-pl)" opacity="'+(on('pl')?.9:.15)+'"/></svg>'; }
 var list=document.getElementById('publist'); renderPubs(list,{glyph:glyph});
+document.getElementById('count').textContent=list.children.length+' papers';
 renderExperience(document.getElementById('explist'));
 renderEducation(document.getElementById('edulist'));
 function anyActive(){ return KEYS.some(function(k){ return active[k]; }); }
