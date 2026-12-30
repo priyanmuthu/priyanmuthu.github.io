@@ -71,11 +71,13 @@ h2.sec{font-family:var(--display);font-weight:300;font-size:clamp(1.8rem,3.5vw,2
 nav.top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(var(--bg) 55%,transparent);padding-bottom:14px;padding:18px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));font-size:.82rem;letter-spacing:.12em;text-transform:uppercase}
 nav.top a{color:var(--fg);text-decoration:none;margin-left:1.3em;opacity:.7}
 nav.top a:hover,nav.top a:focus-visible{opacity:1;outline:none;text-decoration:underline}
-nav.top .name{margin-left:0;opacity:1;font-family:var(--display);font-style:italic;text-transform:none;letter-spacing:0;font-size:1.1rem}
+/* Hidden while the hero name is on screen; shown once that name has scrolled up into this spot (see the name handoff script). */
+nav.top .name{margin-left:0;opacity:1;font-family:var(--display);text-transform:none;letter-spacing:0;font-size:1.1rem;visibility:hidden}
+nav.top.docked .name{visibility:visible}
 .hero h1{font-size:clamp(2rem,4.6vw,3.6rem);font-weight:300;line-height:1.15;max-width:14em;margin:0 0 1.2rem;text-wrap:balance}
 .hero h1 b{font-weight:400}
 .c-hci{color:var(--hci-ink)}.c-ai{color:var(--ai-ink)}.c-pl{color:var(--pl-ink)}
-.hero .who{font-family:var(--display);font-size:1.5rem;margin:1.2rem 0 .2rem}
+.hero .who{font-family:var(--display);font-size:1.5rem;margin:1.2rem 0 .2rem;position:relative;z-index:6;width:max-content;transform-origin:0 0}
 .scrollhint{font-size:.76rem;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);margin-top:auto}
 .about{max-width:44em;font-size:1.22rem}
 .about-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(2rem,5vw,4.5rem);align-items:center;margin-top:1.2rem}
@@ -972,6 +974,33 @@ layoutVennM(); window.addEventListener('resize',layoutVennM);
   if (layout()) { dirty = false; render(performance.now()); }
   start();
   if (!reduced) svg.classList.add('orbs-enter');
+})();
+</script>
+<script>
+/* Name handoff: as the hero scrolls away, the name in it slides left and shrinks so that it arrives
+   exactly on the header name's spot, where the header name takes over for the rest of the page.
+   Scrolling back up reverses it. Under reduced motion the name just scrolls up and swaps. */
+(function () {
+  var nav = document.querySelector('nav.top'), name = nav.querySelector('.name'), who = document.querySelector('.hero .who');
+  var motionQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var top0, dx, dock, scale;
+  function measure() {
+    who.style.transform = '';
+    var w = who.getBoundingClientRect(), n = name.getBoundingClientRect();
+    top0 = w.top + window.scrollY; dx = n.left - w.left; dock = n.top; scale = n.height / w.height;
+    update();
+  }
+  function update() {
+    var p = Math.min(1, Math.max(0, window.scrollY / (top0 - dock))), docked = p === 1;
+    nav.classList.toggle('docked', docked);
+    who.style.visibility = docked ? 'hidden' : '';
+    who.style.transform = p && !motionQ.matches ? 'translateX(' + (dx * p).toFixed(2) + 'px) scale(' + (1 + (scale - 1) * p).toFixed(4) + ')' : '';
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', measure);
+  motionQ.addEventListener('change', update);
+  if (document.fonts) document.fonts.ready.then(measure);
+  measure();
 })();
 </script>
 <script>
